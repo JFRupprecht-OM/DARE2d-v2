@@ -6,8 +6,9 @@ Background: individual detections carry theta in the MODEL convention (from +row
 model convention so ``to_layer_data`` / ``_data.save_results`` draw them like single-set dicts.
 
 Fail-before / pass-after the consensus-convention fix:
-  test_consensus_identical_dets_returns_model_theta, test_consensus_of_one_equals_single_detection,
+  test_consensus_identical_dets_returns_model_theta,
   test_napari_vs_cli_pick_parity_same_dominant_model, test_only_angle_key_changes_vs_prefix_algorithm.
+Single-detection regression check: test_consensus_of_one_equals_single_detection.
 Expected-fail under fix Option A (documents the pre-existing auto-unit heuristic, shared with the CLI):
   test_consensus_default_call_small_angles_not_rescaled.
 Unchanged before/after (guards): test_cli_drawing_and_cli_loader_unaffected,
@@ -120,9 +121,6 @@ def test_consensus_identical_dets_returns_model_theta():
             assert parallel(v_con, v_ind), f"theta={theta}: rods not parallel {v_con} vs {v_ind}"
 
 
-@xfail("pre-existing, shared with the CLI and outside the angle fix: main.cluster_hdbscan calls "
-       "hdbscan.HDBSCAN(min_samples=1).fit_predict on a frame holding a SINGLE detection, which raises "
-       "ValueError (k must be <= number of training points). Guarding n == 1 is a separate follow-up.")
 def test_consensus_of_one_equals_single_detection():
     for theta in (-80.0, -45.0, 0.0, 45.0, 80.0):
         dets = {3: [(1, 412.0, 77.0, theta, 23.5)]}
@@ -137,6 +135,10 @@ def test_consensus_of_one_equals_single_detection():
         assert nematic(c["angle"], theta) <= 1e-9, (theta, c["angle"])
         pts, _ = _api.detections_to_points(cons, frame_base=1)
         assert tuple(pts[0]) == (2.0, 77.0, 412.0)
+        for min_models in (4, 6):
+            assert consensus(dets, 3, min_models=min_models, num_models=8, angle_mode="degrees") == {
+                1: [], 2: [], 3: [],
+            }
 
 
 def _single_group_items(base, deltas, sigma=1.5, max_seeds=64):
