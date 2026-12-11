@@ -193,6 +193,9 @@ def cluster_hdbscan(points_xy, eps, min_cluster_size=2, min_samples=1):
     """Cluster points using HDBSCAN if available else sklearn DBSCAN."""
     if points_xy.shape[0] == 0:
         return np.array([], dtype=int)
+    if points_xy.shape[0] == 1:
+        # HDBSCAN needs a neighbor. Let the model-support filter handle this group.
+        return np.array([0], dtype=int)
     if hdbscan is None:
         db = DBSCAN(eps=eps, min_samples=min_samples).fit(points_xy)
         return db.labels_
